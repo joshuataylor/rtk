@@ -1,6 +1,6 @@
 //! Reads Claude Code session logs from disk and streams their command history.
 
-use crate::hooks::constants::CLAUDE_DIR;
+use crate::hooks::constants::resolve_claude_config_dir;
 use anyhow::{Context, Result};
 use std::collections::HashMap;
 use std::fs;
@@ -44,12 +44,9 @@ pub struct ClaudeProvider;
 impl ClaudeProvider {
     /// Get the base directory for Claude Code projects.
     fn projects_dir() -> Result<PathBuf> {
-        let home = dirs::home_dir().context("could not determine home directory")?;
-        Ok(Self::projects_dir_for_home(&home))
-    }
-
-    fn projects_dir_for_home(home: &Path) -> PathBuf {
-        home.join(CLAUDE_DIR).join("projects")
+        let claude_dir =
+            resolve_claude_config_dir().context("could not determine Claude config directory")?;
+        Ok(claude_dir.join("projects"))
     }
 
     fn discover_sessions_in_projects_dir(
@@ -274,6 +271,7 @@ impl SessionProvider for ClaudeProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hooks::constants::CLAUDE_DIR;
     use std::io::Write;
 
     fn make_jsonl(lines: &[&str]) -> tempfile::NamedTempFile {

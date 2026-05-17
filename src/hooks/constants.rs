@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 pub const REWRITE_HOOK_FILE: &str = "rtk-rewrite.sh";
 pub const GEMINI_HOOK_FILE: &str = "rtk-hook-gemini.sh";
 pub const CLAUDE_DIR: &str = ".claude";
@@ -26,3 +28,25 @@ pub const HERMES_PLUGINS_SUBDIR: &str = "plugins";
 pub const HERMES_PLUGIN_NAME: &str = "rtk-rewrite";
 pub const HERMES_PLUGIN_INIT_FILE: &str = "__init__.py";
 pub const HERMES_PLUGIN_MANIFEST_FILE: &str = "plugin.yaml";
+
+/// Resolve the Claude Code config directory.
+///
+/// Priority:
+/// 1. `RTK_CLAUDE_DIR`
+/// 2. `CLAUDE_CONFIG_DIR` (See https://code.claude.com/docs/en/env-vars)
+/// 3. `$HOME/.claude`
+///
+/// Returns `None` if no env var is set and the home directory cannot be determined.
+pub fn resolve_claude_config_dir() -> Option<PathBuf> {
+    if let Ok(dir) = std::env::var("RTK_CLAUDE_DIR") {
+        if !dir.is_empty() {
+            return Some(PathBuf::from(dir));
+        }
+    }
+    if let Ok(dir) = std::env::var("CLAUDE_CONFIG_DIR") {
+        if !dir.is_empty() {
+            return Some(PathBuf::from(dir));
+        }
+    }
+    dirs::home_dir().map(|h| h.join(CLAUDE_DIR))
+}
